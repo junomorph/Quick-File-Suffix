@@ -1,6 +1,7 @@
 import * as assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  computeAutoCreateFileName,
   computeNewFileName,
   normalizeRelativeDir,
   resolveRule,
@@ -32,12 +33,14 @@ describe('resolveRule', () => {
     assert.deepEqual(resolveRule('src', rules, '.default', 'toggle', false), {
       suffix: '.bak',
       mode: 'toggle',
+      autoOnCreate: false,
       matchedRuleIndex: 0,
     });
 
     assert.deepEqual(resolveRule('src/nested', rules, '.default', 'toggle', false), {
       suffix: '.default',
       mode: 'toggle',
+      autoOnCreate: false,
       matchedRuleIndex: -1,
     });
   });
@@ -91,12 +94,14 @@ describe('resolveRule', () => {
     assert.deepEqual(resolveRule('src', rules, '', 'force', false), {
       suffix: '.disabled',
       mode: 'force',
+      autoOnCreate: false,
       matchedRuleIndex: 0,
     });
 
     assert.deepEqual(resolveRule('src/tests', rules, '', 'force', false), {
       suffix: '.spec',
       mode: 'forceBeforeExt',
+      autoOnCreate: false,
       matchedRuleIndex: 1,
     });
   });
@@ -177,6 +182,20 @@ describe('resolveRule', () => {
       '.def'
     );
   });
+
+  it('resolves autoOnCreate per rule and falls back to defaultAutoOnCreate', () => {
+    const rules: SuffixRule[] = [
+      { directory: 'src/on', suffix: '.ts', autoOnCreate: true },
+      { directory: 'src/off', suffix: '.ts', autoOnCreate: false },
+      { directory: 'src/inherit', suffix: '.ts' },
+    ];
+
+    assert.equal(resolveRule('src/on', rules, '', 'toggle', false, false).autoOnCreate, true);
+    assert.equal(resolveRule('src/off', rules, '', 'toggle', false, true).autoOnCreate, false);
+    assert.equal(resolveRule('src/inherit', rules, '', 'toggle', false, true).autoOnCreate, true);
+    assert.equal(resolveRule('src/inherit', rules, '', 'toggle', false, false).autoOnCreate, false);
+    assert.equal(resolveRule('other', rules, '.bak', 'toggle', false, true).autoOnCreate, true);
+  });
 });
 
 describe('computeNewFileName', () => {
@@ -206,5 +225,30 @@ describe('computeNewFileName', () => {
     assert.equal(computeNewFileName('foo.ts', '', 'toggle'), null);
     assert.equal(computeNewFileName('foo.ts', 'a/b', 'force'), null);
     assert.equal(computeNewFileName('foo.ts', 'a\\b', 'force'), null);
+  });
+});
+
+describe('computeAutoCreateFileName', () => {
+  it('appends suffix when not already ending with suffix (toggle/force)', () => {
+    assert.equal(computeAutoCreateFileName('foo', '.ts', 'toggle'), 'foo.ts');
+    assert.equal(computeAutoCreateFileName('foo.json', '.bak', 'toggle'), 'foo.json.bak');
+    assert.equal(computeAutoCreateFileName('foo', '.ts', 'force'), 'foo.ts');
+  });
+
+  it('skips when filename already ends with suffix', () => {
+    assert.equal(computeAutoCreateFileName('foo.ts', '.ts', 'toggle'), null);
+    assert.equal(computeAutoCreateFileName('foo.ts', '.ts', 'force'), null);
+  });
+
+  it('inserts before ext in forceBeforeExt mode and skips if already present', () => {
+    assert.equal(computeAutoCreateFileName('foo.ts', '.spec', 'forceBeforeExt'), 'foo.spec.ts');
+    assert.equal(computeAutoCreateFileName('foo', '.spec', 'forceBeforeExt'), 'foo.spec');
+    assert.equal(computeAutoCreateFileName('foo.spec.ts', '.spec', 'forceBeforeExt'), null);
+    assert.equal(computeAutoCreateFileName('foo.spec', '.spec', 'forceBeforeExt'), null);
+  });
+
+  it('returns null for empty or invalid suffix', () => {
+    assert.equal(computeAutoCreateFileName('foo', '', 'toggle'), null);
+    assert.equal(computeAutoCreateFileName('foo', 'a/b', 'toggle'), null);
   });
 });

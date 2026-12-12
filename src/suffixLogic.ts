@@ -7,11 +7,13 @@ export interface SuffixRule {
   suffix: string;
   recursive?: boolean;
   mode?: RenameMode;
+  autoOnCreate?: boolean;
 }
 
 export interface ResolvedRule {
   suffix: string;
   mode: RenameMode;
+  autoOnCreate: boolean;
   matchedRuleIndex: number;
 }
 
@@ -166,7 +168,8 @@ export function resolveRule(
   rules: readonly SuffixRule[],
   defaultSuffix: string,
   defaultMode: RenameMode = 'toggle',
-  caseInsensitive: boolean = process.platform === 'win32'
+  caseInsensitive: boolean = process.platform === 'win32',
+  defaultAutoOnCreate: boolean = false
 ): ResolvedRule {
   const normalizedFileDir = normalizeRelativeDir(fileRelativeDir);
   const actualSegments = normalizedFileDir === '' ? [] : normalizedFileDir.split('/');
@@ -200,9 +203,14 @@ export function resolveRule(
   }
 
   if (bestMatch) {
+    const autoOnCreate =
+      typeof bestMatch.rule.autoOnCreate === 'boolean'
+        ? bestMatch.rule.autoOnCreate
+        : defaultAutoOnCreate;
     return {
       suffix: bestMatch.rule.suffix,
       mode: sanitizeMode(bestMatch.rule.mode, safeDefaultMode),
+      autoOnCreate,
       matchedRuleIndex: bestMatch.index,
     };
   }
@@ -210,6 +218,7 @@ export function resolveRule(
   return {
     suffix: defaultSuffix,
     mode: safeDefaultMode,
+    autoOnCreate: defaultAutoOnCreate,
     matchedRuleIndex: -1,
   };
 }
@@ -251,4 +260,41 @@ export function computeNewFileName(
       return base + suffix + ext;
     }
   }
+}
+
+/**
+ * Computes the new filename when auto-applying a suffix on file creation.
+ * Skips (returns `null`) if the filename already ends with `suffix`
+ * (or, in `forceBeforeExt` mode, if the stem before the extension already ends with `suffix`).
+ */
+export function computeAutoCreateFileName(
+  fileName: string,
+  suffix: string,
+  mode: RenameMode
+): string | null {
+  if (!suffix) {
+    return null;
+  }
+
+  if (suffix.includes('/') || suffix.includes('\\')) {
+    return null;
+  }
+
+  if (fileName.endsWith(suffix)) {
+    return null;
+  }
+
+  if (mode === 'forceBeforeExt') {
+    const ext = path.posix.extname(fileName);
+    if (!ext) {
+      return fileName + suffix;
+    }
+    const base = fileName.slice(0, fileName.length - ext.length);
+    if (base.endsWith(suffix)) {
+      return null;
+    }
+    return base + suffix + ext;
+  }
+
+  return fileName + suffix;
 }
