@@ -8,6 +8,11 @@
 > AIを用いて実装されたプロジェクトです。
 > Antigravity IDE / Gemini 4 Neon (Midium)
 
+## インストール
+現段階ではVS Code Marketplace等には公開しておらず、ここでのみの公開です。ですが、そのうちMarketplaceでも出すと思います。
+
+Quick-File-Suffix/vsix/ 内にある.vsixファイルをダウンロードし、VS Code内拡張機能タブの3点リーダーの「VSIX からのインストール」を押し、ダウンロードした.vsixファイルを選択。
+
 ## 機能
 
 - エクスプローラー（単一・複数ファイル選択）およびエディタから実行可能（フォルダは自動的にスキップ）
