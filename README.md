@@ -23,11 +23,12 @@
   - `force`: 常にファイル名の末尾に追加
   - `forceBeforeExt`: 既存拡張子の手前に挿入（例: `foo.ts` → `foo.spec.ts`。拡張子なしや `.gitignore` 等は末尾に追加）
 - 同名ファイルがすでに存在する場合は上書きせずスキップし、警告を表示
+- エクスプローラーで新規ファイルを作成・確定したときに自動で suffix を付ける機能（ルール単位／デフォルトでオン・オフ可能）
 - `WorkspaceEdit` を使用しているため、開いているタブが自動追従し `Ctrl+Z` で元に戻せます
 
 ## 使い方
 
-- **ショートカットキー**: デフォルトは`Ctrl+Alt+E`（macOS: `Cmd+Alt+E`）
+- **ショートカットキー**: `Ctrl+Alt+E`（macOS: `Cmd+Alt+E`）
   - エクスプローラーにフォーカス中、またはエディタ編集中に使用できます
   - VS Code 標準の「キーボード ショートカット（`keybindings.json`）」から任意のキーに変更できます
 - **コマンドパレット**: `Quick File Suffix: Apply Suffix`
@@ -42,7 +43,8 @@
       "directory": "src/components",
       "suffix": ".disabled",
       "recursive": true,
-      "mode": "toggle"
+      "mode": "toggle",
+      "autoOnCreate": false
     },
     {
       "directory": "src/templates",
@@ -53,11 +55,13 @@
     {
       "directory": "packages/**/mocks",
       "suffix": ".mock",
-      "recursive": true
+      "recursive": true,
+      "autoOnCreate": true
     }
   ],
   "quickFileSuffix.defaultSuffix": ".bak",
-  "quickFileSuffix.defaultMode": "toggle"
+  "quickFileSuffix.defaultMode": "toggle",
+  "quickFileSuffix.defaultAutoOnCreate": false
 }
 ```
 
@@ -68,6 +72,7 @@
 | `quickFileSuffix.rules` | `Array<Rule>` | `[]` | ディレクトリごとのルール一覧 |
 | `quickFileSuffix.defaultSuffix` | `string` | `""` | どのルールにも一致しない階層で使う文字列（空文字なら何もしない） |
 | `quickFileSuffix.defaultMode` | `"toggle" \| "force" \| "forceBeforeExt"` | `"toggle"` | ルールで `mode` を省略した場合、および `defaultSuffix` 使用時の動作モード |
+| `quickFileSuffix.defaultAutoOnCreate` | `boolean` | `false` | ルールで `autoOnCreate` を省略した場合、および `defaultSuffix` 使用時の新規作成時自動付与設定 |
 
 #### `Rule` オブジェクト
 
@@ -77,6 +82,7 @@
 | `suffix` | `string` | 必須 | 追加・トグルする文字列 |
 | `recursive` | `boolean` | 任意（`false`） | 配下のサブディレクトリにも適用するか |
 | `mode` | `"toggle" \| "force" \| "forceBeforeExt"` | 任意 | このルールでの動作モード（省略時は `defaultMode`） |
+| `autoOnCreate` | `boolean` | 任意 | エクスプローラーで新規ファイルを作成した際に自動で suffix を付けるか（省略時は `defaultAutoOnCreate`）。すでにその suffix が付いている場合はスキップ |
 
 ### ワイルドカード（glob）の例
 
@@ -100,6 +106,7 @@ npm install
 npm run compile
 npm test
 ```
+
 
 VS Code でこのフォルダを開き、「実行とデバッグ」から動作を確認できます。
 

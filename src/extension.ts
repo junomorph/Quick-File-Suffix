@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import {
+  computeAutoCreateFileName,
   computeNewFileName,
   RenameMode,
   resolveRule,
@@ -78,7 +79,7 @@ async function pathExists(uri: vscode.Uri): Promise<boolean> {
   }
 }
 
-async function filterFilesOnly(uris: vscode.Uri[]): Promise<vscode.Uri[]> {
+async function filterFilesOnly(uris: readonly vscode.Uri[]): Promise<vscode.Uri[]> {
   const seen = new Set<string>();
   const files: vscode.Uri[] = [];
 
@@ -106,17 +107,10 @@ async function filterFilesOnly(uris: vscode.Uri[]): Promise<vscode.Uri[]> {
   return files;
 }
 
-async function applySuffixCommand(
-  firstArg?: vscode.Uri | CommandInvocationArgs,
-  selectedUris?: vscode.Uri[]
+async function applySuffixToFiles(
+  fileUris: readonly vscode.Uri[],
+  options: { isAutoCreate: boolean }
 ): Promise<void> {
-  const rawUris = await resolveTargetUris(firstArg, selectedUris);
-  if (rawUris.length === 0) {
-    vscode.window.showInformationMessage('Quick File Suffix: 対象のファイルが見つかりませんでした。');
-    return;
-  }
-
-  const fileUris = await filterFilesOnly(rawUris);
   if (fileUris.length === 0) {
     return;
   }
@@ -135,22 +129,36 @@ async function applySuffixCommand(
     const rules = config.get<SuffixRule[]>('rules', []);
     const defaultSuffix = config.get<string>('defaultSuffix', '');
     const defaultMode: RenameMode = sanitizeMode(config.get<string>('defaultMode', 'toggle'), 'toggle');
+    const defaultAutoOnCreate = Boolean(config.get<boolean>('defaultAutoOnCreate', false));
 
     const parentDir = path.dirname(uri.fsPath);
     const fileName = path.basename(uri.fsPath);
 
     let resolvedSuffix: string;
     let resolvedMode: RenameMode;
+    let resolvedAutoOnCreate: boolean;
 
     if (workspaceFolder) {
       const relativeDir = path.relative(workspaceFolder.uri.fsPath, parentDir);
-      const resolved = resolveRule(relativeDir, rules, defaultSuffix, defaultMode);
+      const resolved = resolveRule(
+        relativeDir,
+        rules,
+        defaultSuffix,
+        defaultMode,
+        process.platform === 'win32',
+        defaultAutoOnCreate
+      );
       resolvedSuffix = resolved.suffix;
       resolvedMode = resolved.mode;
+      resolvedAutoOnCreate = resolved.autoOnCreate;
     } else {
-      // File outside any workspace folder falls back to defaultSuffix / defaultMode
       resolvedSuffix = defaultSuffix;
       resolvedMode = defaultMode;
+      resolvedAutoOnCreate = defaultAutoOnCreate;
+    }
+
+    if (options.isAutoCreate && !resolvedAutoOnCreate) {
+      continue;
     }
 
     if (!resolvedSuffix) {
@@ -163,7 +171,10 @@ async function applySuffixCommand(
       continue;
     }
 
-    const newFileName = computeNewFileName(fileName, resolvedSuffix, resolvedMode);
+    const newFileName = options.isAutoCreate
+      ? computeAutoCreateFileName(fileName, resolvedSuffix, resolvedMode)
+      : computeNewFileName(fileName, resolvedSuffix, resolvedMode);
+
     if (!newFileName || newFileName === fileName) {
       continue;
     }
@@ -187,7 +198,12 @@ async function applySuffixCommand(
     if (!applied) {
       vscode.window.showErrorMessage('Quick File Suffix: ファイルのリネームに失敗しました。');
     }
-  } else if (noSuffixCount === fileUris.length && conflicts.length === 0 && invalidSuffixes.length === 0) {
+  } else if (
+    !options.isAutoCreate &&
+    noSuffixCount === fileUris.length &&
+    conflicts.length === 0 &&
+    invalidSuffixes.length === 0
+  ) {
     vscode.window.showInformationMessage(
       'Quick File Suffix: 適用する文字列が設定されていないため、変更を行いませんでした。'
     );
@@ -206,9 +222,37 @@ async function applySuffixCommand(
   }
 }
 
+async function applySuffixCommand(
+  firstArg?: vscode.Uri | CommandInvocationArgs,
+  selectedUris?: vscode.Uri[]
+): Promise<void> {
+  const rawUris = await resolveTargetUris(firstArg, selectedUris);
+  if (rawUris.length === 0) {
+    vscode.window.showInformationMessage('Quick File Suffix: 対象のファイルが見つかりませんでした。');
+    return;
+  }
+
+  const fileUris = await filterFilesOnly(rawUris);
+  await applySuffixToFiles(fileUris, { isAutoCreate: false });
+}
+
+async function handleDidCreateFiles(event: vscode.FileCreateEvent): Promise<void> {
+  if (event.files.length === 0) {
+    return;
+  }
+
+  const fileUris = await filterFilesOnly(event.files);
+  await applySuffixToFiles(fileUris, { isAutoCreate: true });
+}
+
 export function activate(context: vscode.ExtensionContext): void {
-  const disposable = vscode.commands.registerCommand('quickFileSuffix.apply', applySuffixCommand);
-  context.subscriptions.push(disposable);
+  const commandDisposable = vscode.commands.registerCommand(
+    'quickFileSuffix.apply',
+    applySuffixCommand
+  );
+  const createFilesDisposable = vscode.workspace.onDidCreateFiles(handleDidCreateFiles);
+
+  context.subscriptions.push(commandDisposable, createFilesDisposable);
 }
 
 export function deactivate(): void {

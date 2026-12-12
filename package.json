@@ -2,7 +2,7 @@
   "name": "quick-file-suffix",
   "displayName": "Quick File Suffix",
   "description": "Quickly toggle or append configured strings (such as file extensions) to filenames based on directory rules.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "local",
   "engines": {
     "vscode": "^1.85.0"
@@ -11,6 +11,9 @@
     "Other"
   ],
   "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
       {
@@ -96,6 +99,10 @@
                   "Always insert suffix before the existing file extension."
                 ],
                 "description": "Rename mode for this rule. Falls back to quickFileSuffix.defaultMode when omitted."
+              },
+              "autoOnCreate": {
+                "type": "boolean",
+                "description": "Whether to automatically apply the suffix when a new file is created in this directory via VS Code Explorer. Falls back to quickFileSuffix.defaultAutoOnCreate when omitted."
               }
             }
           }
@@ -121,6 +128,12 @@
           ],
           "default": "toggle",
           "description": "Default rename mode when not specified on a rule or when using defaultSuffix."
+        },
+        "quickFileSuffix.defaultAutoOnCreate": {
+          "type": "boolean",
+          "scope": "resource",
+          "default": false,
+          "description": "Default setting for automatically applying the suffix when a new file is created via VS Code Explorer."
         }
       }
     }
