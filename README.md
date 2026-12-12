@@ -1,6 +1,12 @@
 # Quick File Suffix
 
+日本語 | [English](#english)
+
 エクスプローラーで選択中のファイル、またはエディタで編集中のファイルに対して、ディレクトリごとのルールに応じた文字列（主に拡張子を想定）をファイル名に素早く追加する VS Code 拡張機能です。
+
+> [!IMPORTANT]
+> AIを用いて実装されたプロジェクトです。
+> Antigravity IDE / Gemini 4 Neon (Midium)
 
 ## 機能
 
@@ -15,7 +21,7 @@
 
 ## 使い方
 
-- **ショートカットキー**: `Ctrl+Alt+E`（macOS: `Cmd+Alt+E`）
+- **ショートカットキー**: デフォルトは`Ctrl+Alt+E`（macOS: `Cmd+Alt+E`）
   - エクスプローラーにフォーカス中、またはエディタ編集中に使用できます
   - VS Code 標準の「キーボード ショートカット（`keybindings.json`）」から任意のキーに変更できます
 - **コマンドパレット**: `Quick File Suffix: Apply Suffix`
@@ -89,4 +95,10 @@ npm run compile
 npm test
 ```
 
-VS Code でこのフォルダを開き、`F5` キーを押すと Extension Development Host が起動して動作を確認できます。
+VS Code でこのフォルダを開き、「実行とデバッグ」から動作を確認できます。
+
+----
+## English
+> [!NOTE]
+> WIP!
+English README coming soon! For now, please translate the Japanese text above if needed. Thank you!
