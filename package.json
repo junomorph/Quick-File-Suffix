@@ -1,0 +1,139 @@
+{
+  "name": "quick-file-suffix",
+  "displayName": "Quick File Suffix",
+  "description": "Quickly toggle or append configured strings (such as file extensions) to filenames based on directory rules.",
+  "version": "0.2.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "quickFileSuffix.apply",
+        "title": "Quick File Suffix: Apply Suffix"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "quickFileSuffix.apply",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "explorerViewletFocus && !inputFocus",
+        "args": {
+          "source": "explorer"
+        }
+      },
+      {
+        "command": "quickFileSuffix.apply",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "editorTextFocus",
+        "args": {
+          "source": "editor"
+        }
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "quickFileSuffix.apply",
+          "when": "!explorerResourceIsFolder",
+          "group": "7_modification@1"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "quickFileSuffix.apply",
+          "when": "resourceScheme == file",
+          "group": "2_files@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Quick File Suffix",
+      "properties": {
+        "quickFileSuffix.rules": {
+          "type": "array",
+          "scope": "resource",
+          "default": [],
+          "description": "Directory-based rules for appending or toggling a suffix on filenames.",
+          "items": {
+            "type": "object",
+            "required": [
+              "directory",
+              "suffix"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "directory": {
+                "type": "string",
+                "description": "Directory path or glob pattern relative to the workspace root (use \"\" or \".\" for root; supports `**` for any intermediate directories and `*` for a single segment or partial name)."
+              },
+              "suffix": {
+                "type": "string",
+                "description": "String to append or toggle on the filename (e.g. \".bak\", \".disabled\")."
+              },
+              "recursive": {
+                "type": "boolean",
+                "default": false,
+                "description": "Whether to apply this rule to subdirectories under the specified directory."
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "toggle",
+                  "force",
+                  "forceBeforeExt"
+                ],
+                "enumDescriptions": [
+                  "Remove suffix if the filename already ends with it; otherwise append it.",
+                  "Always append suffix to the end of the filename.",
+                  "Always insert suffix before the existing file extension."
+                ],
+                "description": "Rename mode for this rule. Falls back to quickFileSuffix.defaultMode when omitted."
+              }
+            }
+          }
+        },
+        "quickFileSuffix.defaultSuffix": {
+          "type": "string",
+          "scope": "resource",
+          "default": "",
+          "description": "Fallback suffix for files that do not match any entry in quickFileSuffix.rules. If empty, no rename is performed."
+        },
+        "quickFileSuffix.defaultMode": {
+          "type": "string",
+          "scope": "resource",
+          "enum": [
+            "toggle",
+            "force",
+            "forceBeforeExt"
+          ],
+          "enumDescriptions": [
+            "Remove suffix if the filename already ends with it; otherwise append it.",
+            "Always append suffix to the end of the filename.",
+            "Always insert suffix before the existing file extension."
+          ],
+          "default": "toggle",
+          "description": "Default rename mode when not specified on a rule or when using defaultSuffix."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test dist/test/*.test.js",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.7.0"
+  }
+}
